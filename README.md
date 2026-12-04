@@ -7,7 +7,7 @@ slide layout and slide master. Picture cropping is respected.
 ## Install
 
 ```
-pip install .
+pip install render-pptx
 ```
 
 ## Usage
