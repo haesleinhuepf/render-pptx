@@ -1459,29 +1459,50 @@ def _render(prs, slide, width):
     return canvas.image
 
 
-def render_slide(pptx, index=0, width=1920):
-    """Render slide ``index`` (0-based) of a pptx path or Presentation as a PIL image."""
+def _prepare(pptx, keep_layout):
     prs = pptx if hasattr(pptx, "slides") else Presentation(pptx)
-    return _render(prs, prs.slides[index], width)
+    if not keep_layout:
+        from .strip_layout import stripped_copy
+        prs = stripped_copy(prs)
+    return prs
 
 
-def render_slides(prs, indexes=None, width=1920):
-    """Render the slides at ``indexes`` (0-based; all slides if None) as a list of PIL images."""
-    if not hasattr(prs, "slides"):
-        prs = Presentation(prs)
+def _finish(image, greyscale):
+    return image.convert("L") if greyscale else image
+
+
+def render_slide(pptx, index=0, width=1920, keep_layout=True, greyscale=False):
+    """Render slide ``index`` (0-based) of a pptx path or Presentation as a PIL image.
+
+    ``keep_layout=False`` removes master/layout decoration and theme colors before rendering
+    (the given Presentation is not modified); ``greyscale=True`` returns a greyscale image.
+    """
+    prs = _prepare(pptx, keep_layout)
+    return _finish(_render(prs, prs.slides[index], width), greyscale)
+
+
+def render_slides(prs, indexes=None, width=1920, keep_layout=True, greyscale=False):
+    """Render the slides at ``indexes`` (0-based; all slides if None) as a list of PIL images.
+
+    See :func:`render_slide` for ``keep_layout`` and ``greyscale``.
+    """
+    prs = _prepare(prs, keep_layout)
     slides = list(prs.slides)
     if indexes is None:
         indexes = range(len(slides))
-    return [_render(prs, slides[i], width) for i in indexes]
+    return [_finish(_render(prs, slides[i], width), greyscale) for i in indexes]
 
 
-def render_presentation(pptx, output_dir, width=1920):
-    """Save every slide as ``slide_<n>.png`` in ``output_dir``; returns the file paths."""
-    prs = pptx if hasattr(pptx, "slides") else Presentation(pptx)
+def render_presentation(pptx, output_dir, width=1920, keep_layout=True, greyscale=False):
+    """Save every slide as ``slide_<n>.png`` in ``output_dir``; returns the file paths.
+
+    See :func:`render_slide` for ``keep_layout`` and ``greyscale``.
+    """
+    prs = _prepare(pptx, keep_layout)
     os.makedirs(output_dir, exist_ok=True)
     paths = []
     for i, slide in enumerate(prs.slides, start=1):
         path = os.path.join(output_dir, f"slide_{i}.png")
-        _render(prs, slide, width).save(path)
+        _finish(_render(prs, slide, width), greyscale).save(path)
         paths.append(path)
     return paths
