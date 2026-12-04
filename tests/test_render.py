@@ -571,3 +571,38 @@ def test_body_inset(tmp_path):
     plain = _spacing_deck(tmp_path)
     inset = _spacing_deck(tmp_path, body_attrs={"tIns": str(Inches(1))})
     assert 90 < inset - plain < 100  # 1in replaces the default 0.05in top inset
+
+
+def test_greyscale(tmp_path):
+    img = render_slide(str(_deck(tmp_path)), width=200, greyscale=True)
+    assert img.mode == "L"
+    assert render_slide(str(_deck(tmp_path)), width=200).mode == "RGB"
+
+
+def test_keep_layout_false_removes_master_decoration(tmp_path):
+    prs = Presentation()
+    master = prs.slide_masters[0]
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    deco = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(2), Inches(2))
+    deco.fill.solid()
+    deco.fill.fore_color.rgb = RGBColor(255, 0, 0)
+    master.shapes._spTree.append(deco._element)  # move the shape onto the master
+    master.background.fill.solid()
+    master.background.fill.fore_color.rgb = RGBColor(0, 0, 128)
+
+    with_layout = render_slide(prs, width=200)
+    assert with_layout.getpixel((5, 5)) == (255, 0, 0)
+    assert with_layout.getpixel((190, 140)) == (0, 0, 128)
+
+    stripped = render_slide(prs, width=200, keep_layout=False)
+    assert stripped.getpixel((5, 5)) == (255, 255, 255)
+    assert stripped.getpixel((190, 140)) == (255, 255, 255)
+
+    # the original presentation is left untouched
+    assert render_slide(prs, width=200).getpixel((5, 5)) == (255, 0, 0)
+
+
+def test_cli_flags(tmp_path):
+    from render_pptx.cli import main
+    main([str(_deck(tmp_path)), str(tmp_path / "out"), "--width", "200", "--no-layout", "--greyscale"])
+    assert Image.open(tmp_path / "out" / "slide_1.png").mode == "L"

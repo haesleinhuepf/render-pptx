@@ -22,9 +22,22 @@ prs = Presentation("deck.pptx")
 all_images = render_slides(prs) # returns list of PIL Images
 ```
 
+All three functions accept two optional flags:
+
+* `keep_layout=False` removes the slide master/layout decoration (background, logos, other
+  non-placeholder shapes) and theme colors before rendering: white background, black text.
+  The `Presentation` you pass in is not modified.
+* `greyscale=True` returns greyscale images (PIL mode `"L"`).
+
+```python
+plain_images = render_slides(prs, keep_layout=False, greyscale=True)
+```
+
 Or you can convert a `.pptx` file to multiple `.png` files using the command line:
 
 ```
 render-pptx deck.pptx .
 ```
+
+Use `--no-layout` and `--greyscale` for the flags described above.
 
